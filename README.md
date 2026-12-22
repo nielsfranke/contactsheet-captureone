@@ -16,10 +16,15 @@ over HTTPS. It links — but does **not** bundle — Capture One's proprietary
 
 - **Publish to a gallery** from Capture One's normal Publish flow, with the full Format & Size
   recipe (format, resolution, scaling, sharpening, metadata) under your control.
-- **Pick a destination gallery** from a hierarchy-aware dropdown (sub-galleries are indented), with
-  an optional filter box for large libraries.
-- **Create a gallery on the fly** — type a name, choose the mode (**Showcase** or **Review**), tick
-  *Create new gallery*, and it's created and selected.
+- **Pick a destination gallery** by its full path (*Client › 2026 › Shoot › Final*). The filter box
+  for large libraries matches any words of that path, ignoring case and accents.
+- **Create a gallery on the fly** — type a name, choose where it goes (*Inside*: top level or any
+  gallery) and the mode (**Showcase** or **Review**), tick *Create new gallery*, and it's created and
+  selected. A gallery of that name already there is reused.
+- **Existing photos** — when the gallery already holds a photo of the same name: **Skip** it
+  (default), **Replace** it in place, or **Keep both** (`_v2`).
+- **Uploads in batches** of up to 10 photos, so a dropped connection doesn't lose the whole set:
+  publish again with *Skip* to send the rest.
 - **Export recipes** — define multiple named recipes (e.g. *Client full*, *Web preview*). Each
   becomes its own “ContactSheet: …” entry in the Publish menu, and Capture One remembers its render
   settings **and** gallery separately.
@@ -31,7 +36,8 @@ over HTTPS. It links — but does **not** bundle — Capture One's proprietary
 - macOS with the **Command Line Tools** (`xcode-select --install`) — full Xcode is **not** required.
 - **Capture One** with plugin support (tested against 16.6, which ships `CaptureOnePlugins.framework`
   v1.0.1).
-- A **ContactSheet** instance, reachable over HTTPS (or `http://127.0.0.1:…` for local testing).
+- A **ContactSheet** instance, reachable over HTTPS (or `http://127.0.0.1:…` for local testing),
+  recent enough to resolve duplicate file names (July 2026 or later).
 - To build: the **Capture One Plugin SDK for macOS** (gated download from Capture One's
   [developer portal](https://www.captureone.com/en/partnerships/developer)).
 
@@ -69,7 +75,11 @@ Select one or more photos → **Publish → “Upload to ContactSheet”** (or a
 **ContactSheet** tab of the publish dialog:
 
 - **Upload to** — choose the destination gallery (filter if the list is long).
-- **New gallery** — or type a name, pick **Showcase/Review**, and tick **Create new gallery**.
+- **Existing photos** — Skip, Replace or Keep both.
+- **New gallery** — or type a name, choose the parent under **Inside**, pick **Showcase/Review**, and
+  tick **Create new gallery**.
+
+After updating from 0.7, click **Load galleries** once in the preferences to see full paths.
 
 Capture One renders the variants per the recipe below and the plugin uploads them. On success a
 notification appears with a *Show* button that opens the gallery.
@@ -84,7 +94,8 @@ full-resolution to a client gallery and another a 2000 px web preview to a revie
 ## How it works
 
 Capture One renders the selected variants to temporary files, then calls the plugin's
-`startPublishingTask:`, which multipart-`POST`s them to `/api/galleries/{id}/images` with an
+`startPublishingTask:`, which asks `/images/check-duplicates` for names already there and then
+multipart-`POST`s the files in batches to `/api/galleries/{id}/images` with an
 `Authorization: Bearer cs_pat_…` header. Gallery listing uses `GET /api/galleries`; creation uses
 `POST /api/galleries`. Settings persist in a private `NSUserDefaults` suite; the plugin runs in
 Capture One's out-of-process `COPluginHost`.
@@ -111,6 +122,7 @@ export CO_SDK="/path/to/Capture One Plugin SDK (Mac) v1.0.1"
 | `Info.plist` | Bundle manifest (`NSPrincipalClass`, icon, author, version) |
 | `Resources/ContactSheet.png` | Plugin icon source (built into a multi-size `.icns`) |
 | `build.sh` | Compile + assemble + sign the `.coplugin` |
+| `tests/run.sh` | Test the plugin against a throw-away local ContactSheet server |
 | `install.sh` | Install into the user Plug-ins folder |
 | `release.sh` | Build + zip a distributable `dist/ContactSheet-<version>.coplugin.zip` |
 
